@@ -1,0 +1,15 @@
+{
+  "embedding_dim": 64,
+  "hidden_dim": 128,
+  "state_dim": 215,
+  "fixed_alpha": 0.221,
+  "delta_embedding": true,
+  "delta_decoder": true,
+  "covariate_decoder": "DecoderHead",
+  "decoder_kovaryat_aliyor": false,
+  "variant": "A_temel",
+  "seed": 1,
+  "best_val_loss": 0.0028052316284747176,
+  "best_epoch": 1,
+  "diverged_early": false
+}

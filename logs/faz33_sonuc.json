@@ -1,0 +1,56 @@
+{
+  "data": "data/transient_dataset_v3_lag",
+  "etiket": "URETIM tarifi (v3lag_delta) 3 tohum",
+  "model_dirs": [
+    "models/dynamics_jepa3_v3lag_delta_seed0",
+    "models/dynamics_jepa3_v3lag_delta_seed1",
+    "models/dynamics_jepa3_v3lag_delta_seed2"
+  ],
+  "sonuc": {
+    "ef": {
+      "tekil_ort": 0.04600491594993388,
+      "topluluk": 0.04513242422131162,
+      "topluluk_kazanc": -1.8965184711385539,
+      "en_iyi_lambda": 1.08,
+      "lambda_mae": 0.04532614243359923,
+      "lambda_kazanc": -1.4754369230308848,
+      "hukum": "topluluk KAZANIYOR (k\u00fc\u00e7\u00fcltme a\u00e7\u0131klamas\u0131 yetersiz)"
+    },
+    "co": {
+      "tekil_ort": 0.014293135634031793,
+      "topluluk": 0.014194108648665238,
+      "topluluk_kazanc": -0.6928289768045871,
+      "en_iyi_lambda": 0.96,
+      "lambda_mae": 0.014271633986699915,
+      "lambda_kazanc": -0.15043338202628065,
+      "hukum": "topluluk KAZANIYOR (k\u00fc\u00e7\u00fcltme a\u00e7\u0131klamas\u0131 yetersiz)"
+    },
+    "hr": {
+      "tekil_ort": 0.060683727706100275,
+      "topluluk": 0.04585454430651042,
+      "topluluk_kazanc": -24.436836628444535,
+      "en_iyi_lambda": 1.0,
+      "lambda_mae": 0.060683727706100275,
+      "lambda_kazanc": 0.0,
+      "hukum": "topluluk KAZANIYOR (k\u00fc\u00e7\u00fcltme a\u00e7\u0131klamas\u0131 yetersiz)"
+    },
+    "edv": {
+      "tekil_ort": 0.11670626357609071,
+      "topluluk": 0.1101250466250415,
+      "topluluk_kazanc": -5.639129168725686,
+      "en_iyi_lambda": 0.86,
+      "lambda_mae": 0.11612187733850243,
+      "lambda_kazanc": -0.5007325396954927,
+      "hukum": "topluluk KAZANIYOR (k\u00fc\u00e7\u00fcltme a\u00e7\u0131klamas\u0131 yetersiz)"
+    },
+    "esv": {
+      "tekil_ort": 0.11655772204934682,
+      "topluluk": 0.11536310046777327,
+      "topluluk_kazanc": -1.0249184357496122,
+      "en_iyi_lambda": 0.82,
+      "lambda_mae": 0.11556516414878194,
+      "lambda_kazanc": -0.8515591100387672,
+      "hukum": "topluluk KAZANIYOR (k\u00fc\u00e7\u00fcltme a\u00e7\u0131klamas\u0131 yetersiz)"
+    }
+  }
+}

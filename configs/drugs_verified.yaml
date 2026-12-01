@@ -1,0 +1,155 @@
+# Real Drug Database Integration
+# ==============================================
+#
+# This file serves a DIFFERENT purpose from drugs.yaml: by adding
+# `source_url` and `retrieved_date` fields to each drug entry it provides
+# DATA TRACEABILITY (provenance) -- the groundwork for the philosophy "the
+# source of every number must be known".
+#
+# How it was produced: for each drug the RxCUI was first FETCHED from RxNorm
+# and the relevant label text from openFDA with `python drug_lookup.py` (or
+# `drug_lookup.summarize_for_calibration()`), then the PK parameters were
+# calibrated BY HAND by READING that text (no fully automatic number
+# extraction was done -- see the drug_lookup.py docstring, which explains
+# why that is unreliable). `source_url` shows the REAL API query used to
+# verify that drug's data -- it can be run by copy-paste.
+#
+# For the meaning of the fields see the comment block at the top of
+# configs/drugs.yaml (it uses the same Drug schema; only
+# source_url/retrieved_date/calibration_notes were added -- these are NOT
+# part of the Drug dataclass, just extra documentation fields that live in
+# this YAML file; load_drugs() does not read them).
+#
+# NOTE ON NAMES: the display_name of digoxin is still in Turkish ("Digoksin
+# (literatür kalibrasyonlu -- böbrek fonksiyonuna duyarlı)" = "Digoxin
+# (literature-calibrated -- sensitive to renal function)") because it must
+# stay identical to configs/drugs.yaml and to the matching key in
+# src/worldmodel/provenance.py, which are frozen by tests/golden.
+
+esmolol:
+  display_name: "Esmolol"
+  drug_class: "beta_blocker"
+  rxcui: "49737"
+  source_url: "https://api.fda.gov/drug/label.json?search=openfda.generic_name:esmolol&limit=1"
+  retrieved_date: "2026-07-22"
+  calibration_notes: >
+    The FDA label (clinical_pharmacology) says directly "elimination
+    half-life after intravenous infusion is approximately 9 minutes" --
+    INDEPENDENTLY confirming the 9 min elimination half-life derived from
+    Wiest 1991. Dosage section: "Optional loading dose: 500 mcg per
+    kg infused over one minute" -- which also directly confirms the 0.5
+    mg/kg value in drugs.yaml. ec50=0.737: synchronized with the value
+    updated in drugs.yaml in Phase 3 (see CALIBRATION_REPORT.md §1a --
+    derived from the infusion-rate EC50 of Reilly et al.; 0.03 was the
+    old/illustrative value).
+  dose_mg: 38.0              # for the ~76kg reference patient (0.5 mg/kg * 76kg)
+  dose_mg_per_kg: 0.5
+  ka: 21.0
+  ke_mean: 4.6
+  vd_per_kg: 2.0
+  emax_hr: 25
+  emax_sbp: 20
+  ec50: 0.737
+
+metoprolol:
+  display_name: "Metoprolol (IV, literature-calibrated)"
+  drug_class: "beta_blocker"
+  rxcui: "6918"
+  source_url: "https://api.fda.gov/drug/label.json?search=openfda.generic_name:metoprolol+AND+openfda.route:INTRAVENOUS&limit=1"
+  retrieved_date: "2026-07-22"
+  calibration_notes: >
+    FDA label (dosage_and_administration): "three bolus injections of
+    5 mg ... at approximately 2-minute intervals" -> a total loading dose
+    of 15 mg (dose_mg_per_kg=0.2 * 76kg=15.2mg, almost exactly the real
+    dose). clinical_pharmacology: "maximum beta blockade
+    was achieved at approximately 20 minutes" (after a 10 min infusion)
+    -- ka was calibrated so that the model peaks at around ~20 min. The
+    elimination half-life (~3.5 hours) and the volume of distribution
+    (~4.4 L/kg) are not given in a SEPARATE PK table on the label -- they
+    are standard clinical pharmacology textbook (Goodman & Gilman /
+    Katzung) values and cannot be tied directly to a single primary
+    source as for esmolol/nicardipine.
+  dose_mg: 15.2               # for the ~76kg reference patient (0.2 mg/kg * 76kg, ~the real 15mg total loading dose)
+  dose_mg_per_kg: 0.2       # sum of the 3x5mg boluses (FDA label, real)
+  ka: 2.77                    # ~20 min time to peak (FDA label, real timing)
+  ke_mean: 0.198                 # t1/2 ~3.5 hours (standard textbook)
+  vd_per_kg: 4.4                    # standard textbook
+  emax_hr: 20
+  emax_sbp: 15
+  ec50: 0.019
+
+sodium_nitroprusside:
+  display_name: "Sodium Nitroprusside (literature-calibrated, bolus-equivalent approximation)"
+  drug_class: "vasodilator"
+  rxcui: "9895"
+  source_url: "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22sodium%20nitroprusside%22&limit=1"
+  retrieved_date: "2026-07-22"
+  calibration_notes: >
+    The FDA label (clinical_pharmacology) states directly: "sodium
+    nitroprusside's resulting circulatory half-life is about 2 minutes"
+    AND that the volume of distribution is "approximately coextensive with
+    the extracellular space" -- that is why vd_per_kg=0.2 L/kg (the typical
+    extracellular fluid volume) was derived directly from the label text;
+    it is not made up. IMPORTANT LIMITATION: in clinical practice
+    nitroprusside is given ONLY as a continuous IV infusion (0.3-10
+    mcg/kg/min); there is no bolus dose -- dose_mg_per_kg is a
+    "bolus-equivalent" approximation as for dobutamine; it does not
+    represent a real clinical dose. The label also states
+    "slight increases in heart rate" (mild reflex tachycardia) and BOTH
+    arterial AND venous dilatation (unlike nicardipine it lowers both
+    preload and afterload) -- emax_hr was kept small and emax_sbp large.
+  dose_mg: 0.76                # for the ~76kg reference patient (0.01 mg/kg * 76kg)
+  dose_mg_per_kg: 0.01       # bolus-equivalent APPROXIMATION (not a real clinical dose)
+  ka: 30.0                     # ~1.4 min equilibration time (consistent with the "immediate" onset on the label, APPROXIMATION)
+  ke_mean: 20.79                  # t1/2 ~2 min -> ln(2)/t1/2 (FDA label, REAL)
+  vd_per_kg: 0.2                     # extracellular fluid volume (FDA label, derived from the REAL statement)
+  emax_hr: -3         # mild reflex tachycardia (FDA label: "slight increases in heart rate")
+  emax_sbp: 40           # very potent, rapidly titratable antihypertensive (FDA label)
+  ec50: 0.011
+
+dobutamine:
+  display_name: "Dobutamine (literature-calibrated, bolus-equivalent approximation)"
+  drug_class: "positive_inotrope"
+  rxcui: "3616"
+  source_url: "https://api.fda.gov/drug/label.json?search=openfda.generic_name:dobutamine&limit=1"
+  retrieved_date: "2026-07-22"
+  calibration_notes: >
+    FDA label (dosage_and_administration): "Infusion of dobutamine
+    should be started at a low rate (0.5 to 1.0 mcg/kg/min)" --
+    of the same order of magnitude as (within the clinical dose range of)
+    the ~5 mcg/kg/min steady-state calibration derived from Kates & Leier
+    1978; an independent confirmation. For the detailed PK derivation see
+    the configs/drugs.yaml > dobutamine entry (same values).
+  dose_mg: 2.81
+  dose_mg_per_kg: 0.037
+  ka: 41.6
+  ke_mean: 16.6
+  vd_per_kg: 0.2
+  emax_hr: -18
+  emax_sbp: -8
+  ec50: 0.05
+
+digoxin:
+  display_name: "Digoxin (literature-calibrated -- sensitive to renal function)"
+  drug_class: "positive_inotrope"
+  rxcui: "3407"
+  source_url: "https://api.fda.gov/drug/label.json?search=openfda.generic_name:digoxin&limit=1"
+  retrieved_date: "2026-07-22"
+  calibration_notes: >
+    The FDA label (dosage_and_administration) states directly: "it is
+    important to consider factors that affect digoxin blood levels (e.g.,
+    body weight, age, RENAL FUNCTION, concomitant drugs) since toxic levels
+    of digoxin are only slightly higher than therapeutic levels" --
+    confirming, independently and from the FDA's own label, EXACTLY why the
+    renal_clearance_fraction mechanism exists. For the detailed PK
+    derivation see the configs/drugs.yaml > digoxin entry (same values).
+  dose_mg: 0.91
+  dose_mg_per_kg: 0.012
+  ka: 1.4
+  ke_mean: 0.01925
+  vd_per_kg: 7.3
+  emax_hr: 15
+  emax_sbp: 5
+  ec50: 0.0008
+  renal_clearance_fraction: 0.65
+  hepatic_clearance_fraction: 0.0

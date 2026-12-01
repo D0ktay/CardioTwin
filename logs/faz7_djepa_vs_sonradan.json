@@ -1,0 +1,66 @@
+{
+  "data": "data/transient_dataset_v3_lag",
+  "referans": [
+    "models/c0_fixedAlpha_seed0",
+    "models/c0_fixedAlpha_seed1",
+    "models/c0_fixedAlpha_seed2"
+  ],
+  "aday": [
+    "models/dj_k1_seed0",
+    "models/dj_k1_seed1",
+    "models/dj_k1_seed2"
+  ],
+  "max_steps": 240,
+  "sonuc": {
+    "ef": {
+      "sonradan-delta": 0.0519323858270618,
+      "D-JEPA": 0.04580074019258407,
+      "persistence": 0.12694903342132896,
+      "en_kotu_p": 0.692030796920308,
+      "ort_cliffs_delta": -0.31289721674337057,
+      "ayni_yon": 2,
+      "benimsenir": false,
+      "gerekce": "yön tutarsız: 3 tohumun yalnızca 2'inde daha iyi"
+    },
+    "co": {
+      "sonradan-delta": 0.016707579010402374,
+      "D-JEPA": 0.014315910778333768,
+      "persistence": 0.030297191237282552,
+      "en_kotu_p": 0.0211978802119788,
+      "ort_cliffs_delta": -0.2976386149463072,
+      "ayni_yon": 3,
+      "benimsenir": false,
+      "gerekce": "etki büyüklüğü yetersiz (en küçük |δ|=0.261 < 0.33)"
+    },
+    "hr": {
+      "sonradan-delta": 0.14065375321271414,
+      "D-JEPA": 0.060843312086641586,
+      "persistence": 0.591980190664275,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.5756081525312294,
+      "ayni_yon": 3,
+      "benimsenir": false,
+      "gerekce": "etki büyüklüğü yetersiz (en küçük |δ|=0.121 < 0.33)"
+    },
+    "edv": {
+      "sonradan-delta": 0.18600258446826556,
+      "D-JEPA": 0.1161402482633991,
+      "persistence": 0.13425304237593955,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.3204306377383301,
+      "ayni_yon": 3,
+      "benimsenir": false,
+      "gerekce": "etki büyüklüğü yetersiz (en küçük |δ|=0.254 < 0.33)"
+    },
+    "esv": {
+      "sonradan-delta": 0.1195090597171729,
+      "D-JEPA": 0.11654612119167183,
+      "persistence": 0.14080558251111935,
+      "en_kotu_p": 0.9995000499950005,
+      "ort_cliffs_delta": -0.16083168967784353,
+      "ayni_yon": 1,
+      "benimsenir": false,
+      "gerekce": "yön tutarsız: 3 tohumun yalnızca 1'inde daha iyi"
+    }
+  }
+}

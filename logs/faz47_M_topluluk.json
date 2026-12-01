@@ -1,0 +1,71 @@
+{
+  "data": "data/transient_dataset_v5",
+  "gruplar": {
+    "A_temel(6)": [
+      "models/faz23_v5/A_temel_seed0",
+      "models/faz23_v5/A_temel_seed1",
+      "models/faz23_v5/A_temel_seed2",
+      "models/faz23_v5/A_temel_seed3",
+      "models/faz23_v5/A_temel_seed4",
+      "models/faz23_v5/A_temel_seed5"
+    ],
+    "M(6)": [
+      "models/faz23_v5/M_paylasilan_govde_seed0",
+      "models/faz23_v5/M_paylasilan_govde_seed1",
+      "models/faz23_v5/M_paylasilan_govde_seed2",
+      "models/faz23_v5/M_paylasilan_govde_seed3",
+      "models/faz23_v5/M_paylasilan_govde_seed4",
+      "models/faz23_v5/M_paylasilan_govde_seed5"
+    ]
+  },
+  "sonuc": {
+    "A_temel(6)": {
+      "tekil_ort": {
+        "ef": 0.047830438693573514,
+        "co": 0.016117550950807087,
+        "hr": 0.056358132504738756,
+        "edv": 0.13558245457047044,
+        "esv": 0.1308178915589022
+      },
+      "topluluk_ortalama": {
+        "ef": 0.0441576593358638,
+        "co": 0.016085071093383658,
+        "hr": 0.038080921888052795,
+        "edv": 0.12941003208187885,
+        "esv": 0.1283535394061141
+      },
+      "topluluk_medyan": {
+        "ef": 0.043654893347586245,
+        "co": 0.016084851930665608,
+        "hr": 0.040347804137056825,
+        "edv": 0.12669110682101528,
+        "esv": 0.12797061495133233
+      },
+      "n": 6
+    },
+    "M(6)": {
+      "tekil_ort": {
+        "ef": 0.048277421740739145,
+        "co": 0.01611110745828193,
+        "hr": 0.058515945345739666,
+        "edv": 0.1307153179410431,
+        "esv": 0.1260015309858974
+      },
+      "topluluk_ortalama": {
+        "ef": 0.04337487284238656,
+        "co": 0.01605116518427197,
+        "hr": 0.02076643546814755,
+        "edv": 0.11663099170748933,
+        "esv": 0.11622810399472454
+      },
+      "topluluk_medyan": {
+        "ef": 0.042145255518763775,
+        "co": 0.015976641332737056,
+        "hr": 0.02397494826423494,
+        "edv": 0.11808453798590984,
+        "esv": 0.11520426893049497
+      },
+      "n": 6
+    }
+  }
+}

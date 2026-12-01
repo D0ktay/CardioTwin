@@ -1,0 +1,72 @@
+{
+  "data": "data/transient_dataset_v3_lag",
+  "referans": [
+    "models/ref2_seed0",
+    "models/ref2_seed1",
+    "models/ref2_seed2",
+    "models/ref2_seed3",
+    "models/ref2_seed4",
+    "models/ref2_seed5"
+  ],
+  "aday": [
+    "models/dj_k1_seed0",
+    "models/dj_k1_seed1",
+    "models/dj_k1_seed2",
+    "models/dj_k1_seed3",
+    "models/dj_k1_seed4",
+    "models/dj_k1_seed5"
+  ],
+  "max_steps": 240,
+  "sonuc": {
+    "ef": {
+      "ref-1e-6": 0.04153266679017972,
+      "D-JEPA-1e-5": 0.044782411399040954,
+      "persistence": 0.12694903342132896,
+      "en_kotu_p": 0.989001099890011,
+      "ort_cliffs_delta": -0.053295529257067716,
+      "ayni_yon": 1,
+      "benimsenir": false,
+      "gerekce": "yön tutarsız: 6 tohumun yalnızca 1'inde daha iyi"
+    },
+    "co": {
+      "ref-1e-6": 0.01551781059415252,
+      "D-JEPA-1e-5": 0.014312331904444602,
+      "persistence": 0.030297191237282552,
+      "en_kotu_p": 0.538046195380462,
+      "ort_cliffs_delta": -0.2231125356125356,
+      "ayni_yon": 5,
+      "benimsenir": false,
+      "gerekce": "yön tutarsız: 6 tohumun yalnızca 5'inde daha iyi"
+    },
+    "hr": {
+      "ref-1e-6": 0.10306724802381294,
+      "D-JEPA-1e-5": 0.05944504768033551,
+      "persistence": 0.591980190664275,
+      "en_kotu_p": 0.032853151558195015,
+      "ort_cliffs_delta": -0.17922693403462633,
+      "ayni_yon": 6,
+      "benimsenir": false,
+      "gerekce": "etki büyüklüğü yetersiz (en küçük |δ|=0.034 < 0.33)"
+    },
+    "edv": {
+      "ref-1e-6": 0.18209396179585036,
+      "D-JEPA-1e-5": 0.11545572576379554,
+      "persistence": 0.13425304237593955,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.36343962305500765,
+      "ayni_yon": 6,
+      "benimsenir": false,
+      "gerekce": "etki büyüklüğü yetersiz (en küçük |δ|=0.138 < 0.33)"
+    },
+    "esv": {
+      "ref-1e-6": 0.11290906268646915,
+      "D-JEPA-1e-5": 0.12017229244747124,
+      "persistence": 0.14080558251111935,
+      "en_kotu_p": 0.8804119588041196,
+      "ort_cliffs_delta": 0.0028079114617576145,
+      "ayni_yon": 3,
+      "benimsenir": false,
+      "gerekce": "yön tutarsız: 6 tohumun yalnızca 3'inde daha iyi"
+    }
+  }
+}

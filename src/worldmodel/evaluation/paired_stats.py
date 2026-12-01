@@ -1,0 +1,305 @@
+"""
+Paired Statistical Comparison (phase 1.1)
+=====================================================
+
+Compares the errors of two models on the same trajectories.
+
+Why it is needed: This project previously looked at an MAE difference
+measured on a single seed and said "v4 won, EF improved by 32%", and when
+it was repeated with three seeds the gain turned out to have **vanished
+completely** (see `JEPA_SYSTEM_REPORT.md` §10.6). A mean MAE difference does
+Not say whether that difference can be told apart from noise.
+
+This module provides four complementary measurements:
+
+  1. **Wilcoxon signed-rank test** -- a non-parametric paired test. "Can
+     this difference be told apart from zero?" (p-value)
+
+  2. **Paired permutation test** -- generates the null distribution by
+     randomly flipping the sign of the difference for each pair. It does
+     not depend on Wilcoxon's rank-based assumptions; more reliable for a
+     small sample (26 trajectories).
+
+  3. **Cliff's delta** -- effect size. The p-value only says "is there a
+     difference"; Cliff's δ says "how large". Not available in scipy, it is
+     implemented here. Interpretation thresholds (Romano et al.): |δ|<0.147
+     negligible, <0.33 small, <0.474 medium, above that large.
+
+  4. **BCa bootstrap confidence interval** -- the uncertainty of the mean
+     difference. BCa (bias-corrected and accelerated) is more reliable than
+     the percentile interval because it corrects for bias and skewness;
+     both are reported so that the difference can be seen.
+
+Adoption threshold (`meets_adoption_threshold`): a variant counts as having
+"won" only if
+  p < 0.05  and  |Cliff's δ| >= 0.33  and  same direction on 3/3 seeds.
+This threshold is HARD-CODED -- to prevent saying "it looks good" by eye.
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy import stats
+
+# Adoption threshold -- hard-coded. Changing it must be a deliberate decision.
+ADOPTION_P_THRESHOLD = 0.05
+ADOPTION_CLIFF_DELTA_THRESHOLD = 0.33
+ADOPTION_N_SEEDS_REQUIRED = 3
+
+# Cliff's delta interpretation thresholds (Romano et al. 2006)
+CLIFF_NEGLIGIBLE = 0.147
+CLIFF_SMALL = 0.33
+CLIFF_MEDIUM = 0.474
+
+DEFAULT_N_PERMUTATIONS = 10_000
+DEFAULT_N_BOOTSTRAP = 10_000
+
+
+@dataclass
+class PairedComparison:
+    """Result of the paired comparison of two models.
+
+    Convention: `errors_a` is the reference (current), `errors_b` the
+    candidate (new). `mean_diff = mean(errors_b) - mean(errors_a)`, so a
+    Negative value means the candidate is better (less error).
+    """
+    n_pairs: int
+    mean_a: float
+    mean_b: float
+    mean_diff: float
+    wilcoxon_p: float
+    permutation_p: float
+    cliffs_delta: float
+    cliffs_magnitude: str
+    bca_ci: tuple
+    percentile_ci: tuple
+    b_is_better: bool
+    notes: list = field(default_factory=list)
+
+    def summary_line(self) -> str:
+        yon = "better" if self.b_is_better else "worse"
+        return (f"n={self.n_pairs}  A={self.mean_a:.4f}  B={self.mean_b:.4f}  "
+                f"diff={self.mean_diff:+.4f} ({yon})  "
+                f"p_wilcoxon={self.wilcoxon_p:.4f}  p_perm={self.permutation_p:.4f}  "
+                f"cliff_d={self.cliffs_delta:+.3f} ({self.cliffs_magnitude})  "
+                f"BCa=[{self.bca_ci[0]:+.4f}, {self.bca_ci[1]:+.4f}]")
+
+
+def cliffs_delta(a, b) -> float:
+    """
+    Cliff's delta -- a non-parametric effect size. Not available in scipy.
+
+    δ = P(b > a) - P(b < a),  range [-1, +1].
+
+    In this module `a` is the reference and `b` the candidate error array.
+    If the candidate makes fewer errors, δ is negative.
+
+    The simple implementation is O(n·m); because n,m are small here (26-100
+    trajectories) there is no need for a sort-based optimization, and the
+    direct definition is more readable/verifiable.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    a = a[np.isfinite(a)]
+    b = b[np.isfinite(b)]
+    if a.size == 0 or b.size == 0:
+        return float("nan")
+
+    # b[:, None] > a[None, :] -> (len(b), len(a)) boolean matrix
+    greater = np.sum(b[:, None] > a[None, :])
+    less = np.sum(b[:, None] < a[None, :])
+    return float((greater - less) / (a.size * b.size))
+
+
+def cliffs_magnitude(delta: float) -> str:
+    """Converts Cliff's delta into a verbal magnitude (Romano et al. 2006)."""
+    if not np.isfinite(delta):
+        return "not computable"
+    d = abs(delta)
+    if d < CLIFF_NEGLIGIBLE:
+        return "negligible"
+    if d < CLIFF_SMALL:
+        return "small"
+    if d < CLIFF_MEDIUM:
+        return "medium"
+    return "large"
+
+
+def paired_permutation_test(errors_a, errors_b, n_permutations: int = DEFAULT_N_PERMUTATIONS,
+                             seed: int = 0) -> float:
+    """
+    Paired permutation test (two-sided).
+
+    Null hypothesis: there is no systematic difference between the two
+    models, i.e. the sign of the difference in each pair is random. The null
+    distribution is generated by randomly flipping the signs of the
+    differences.
+
+    Advantage over Wilcoxon: it does no rank transformation, it uses the
+    actual magnitudes of the differences and makes fewer assumptions for a
+    small sample.
+
+    Returns: the p-value.
+    """
+    a = np.asarray(errors_a, dtype=float)
+    b = np.asarray(errors_b, dtype=float)
+    mask = np.isfinite(a) & np.isfinite(b)
+    d = b[mask] - a[mask]
+    n = d.size
+    if n == 0:
+        return float("nan")
+    if np.allclose(d, 0.0):
+        return 1.0
+
+    observed = float(np.mean(d))
+    rng = np.random.default_rng(seed)
+    # In each permutation the sign of each difference is independently +1/-1
+    signs = rng.choice([-1.0, 1.0], size=(n_permutations, n))
+    null_means = (signs * d).mean(axis=1)
+    # Two-sided p; the +1 correction (including the observed statistic in the
+    # null distribution) ensures that p never comes out exactly 0 -- which
+    # is what is correct for a finite number of permutations.
+    p = (np.sum(np.abs(null_means) >= abs(observed)) + 1) / (n_permutations + 1)
+    return float(p)
+
+
+def _bootstrap_ci(d: np.ndarray, method: str, n_resamples: int, seed: int) -> tuple:
+    """Wrapper around scipy.stats.bootstrap -- one sample, mean difference."""
+    if d.size < 2 or np.allclose(d, d[0]):
+        # If all differences are equal the bootstrap distribution is degenerate.
+        return (float(d.mean()), float(d.mean()))
+    res = stats.bootstrap(
+        (d,), np.mean, method=method, n_resamples=n_resamples,
+        random_state=np.random.default_rng(seed), confidence_level=0.95,
+    )
+    return (float(res.confidence_interval.low), float(res.confidence_interval.high))
+
+
+def compare_paired_errors(errors_a, errors_b, n_permutations: int = DEFAULT_N_PERMUTATIONS,
+                           n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
+                           seed: int = 0) -> PairedComparison:
+    """
+    Compares the error arrays of two models on the same trajectories.
+
+    errors_a: per-trajectory error of the reference/current model
+    errors_b: error of the candidate/new model on the trajectories in the same order
+
+    Returns the fourfold measurement (see the module docstring).
+    """
+    a = np.asarray(errors_a, dtype=float)
+    b = np.asarray(errors_b, dtype=float)
+    if a.shape != b.shape:
+        raise ValueError(f"paired arrays must have the same length: {a.shape} vs {b.shape}")
+
+    mask = np.isfinite(a) & np.isfinite(b)
+    a, b = a[mask], b[mask]
+    n = a.size
+    notes = []
+    if n < 6:
+        notes.append(f"WARNING: only {n} paired observations -- statistical power is very low")
+
+    d = b - a
+    mean_diff = float(np.mean(d)) if n else float("nan")
+
+    # 1) Wilcoxon
+    if n == 0 or np.allclose(d, 0.0):
+        wilcoxon_p = 1.0
+    else:
+        try:
+            wilcoxon_p = float(stats.wilcoxon(a, b).pvalue)
+        except ValueError as exc:      # e.g. all differences are zero
+            wilcoxon_p = 1.0
+            notes.append(f"Wilcoxon could not be computed: {exc}")
+
+    # 2) permutation
+    perm_p = paired_permutation_test(a, b, n_permutations=n_permutations, seed=seed)
+
+    # 3) Cliff's delta
+    delta = cliffs_delta(a, b)
+
+    # 4) bootstrap confidence intervals
+    if n:
+        bca = _bootstrap_ci(d, "BCa", n_bootstrap, seed)
+        perc = _bootstrap_ci(d, "percentile", n_bootstrap, seed)
+    else:
+        bca = perc = (float("nan"), float("nan"))
+
+    return PairedComparison(
+        n_pairs=n,
+        mean_a=float(np.mean(a)) if n else float("nan"),
+        mean_b=float(np.mean(b)) if n else float("nan"),
+        mean_diff=mean_diff,
+        wilcoxon_p=wilcoxon_p,
+        permutation_p=perm_p,
+        cliffs_delta=delta,
+        cliffs_magnitude=cliffs_magnitude(delta),
+        bca_ci=bca,
+        percentile_ci=perc,
+        b_is_better=bool(mean_diff < 0),
+        notes=notes,
+    )
+
+
+def meets_adoption_threshold(comparisons: list, require_n_seeds: int = ADOPTION_N_SEEDS_REQUIRED):
+    """
+    Adoption decision -- a fixed rule that prevents saying "it looks good" by eye.
+
+    A candidate counts as having "won" only if all three of the following hold:
+      1. p < 0.05 (both Wilcoxon and permutation)
+      2. |Cliff's δ| >= 0.33 (at least a "small-to-medium" effect)
+      3. better in the same direction on all of the `require_n_seeds` seeds
+
+    comparisons: one `PairedComparison` per seed (same field, same model
+                 pair, different seeds)
+
+    Returns: (adopt: bool, rationale: str)
+    """
+    if not comparisons:
+        return False, "no comparisons"
+
+    n = len(comparisons)
+    if n < require_n_seeds:
+        return False, (f"only {n} seeds measured, {require_n_seeds} required "
+                       f"-- a single-seed gain cannot be told apart from seed noise")
+
+    yon_tutarli = all(c.b_is_better for c in comparisons)
+    if not yon_tutarli:
+        n_iyi = sum(1 for c in comparisons if c.b_is_better)
+        return False, f"inconsistent direction: of {n} seeds, better on only {n_iyi}"
+
+    p_ok = all(c.wilcoxon_p < ADOPTION_P_THRESHOLD and
+               c.permutation_p < ADOPTION_P_THRESHOLD for c in comparisons)
+    if not p_ok:
+        en_kotu = max(max(c.wilcoxon_p, c.permutation_p) for c in comparisons)
+        return False, (f"insufficient statistical significance "
+                       f"(worst p={en_kotu:.4f} >= {ADOPTION_P_THRESHOLD})")
+
+    delta_ok = all(abs(c.cliffs_delta) >= ADOPTION_CLIFF_DELTA_THRESHOLD
+                   for c in comparisons)
+    if not delta_ok:
+        en_kucuk = min(abs(c.cliffs_delta) for c in comparisons)
+        return False, (f"insufficient effect size (smallest |δ|={en_kucuk:.3f} "
+                       f"< {ADOPTION_CLIFF_DELTA_THRESHOLD})")
+
+    ortalama_fark = float(np.mean([c.mean_diff for c in comparisons]))
+    return True, (f"consistent on {n}/{n} seeds, p<{ADOPTION_P_THRESHOLD}, "
+                  f"|δ|>={ADOPTION_CLIFF_DELTA_THRESHOLD}, "
+                  f"mean difference {ortalama_fark:+.4f}")
+
+
+def format_comparison_table(results: dict, name_a: str = "A", name_b: str = "B") -> str:
+    """
+    Converts a `{field: PairedComparison}` dict into a readable table.
+    """
+    lines = []
+    lines.append(f"{'field':<7}{name_a:<11}{name_b:<11}{'diff':<11}"
+                 f"{'p_wilc':<10}{'p_perm':<10}{'Cliff_d':<11}{'BCa 95%':<24}{'effect'}")
+    lines.append("-" * 105)
+    for field_name, c in results.items():
+        ci = f"[{c.bca_ci[0]:+.4f}, {c.bca_ci[1]:+.4f}]"
+        lines.append(
+            f"{field_name:<7}{c.mean_a:<11.4f}{c.mean_b:<11.4f}{c.mean_diff:<+11.4f}"
+            f"{c.wilcoxon_p:<10.4f}{c.permutation_p:<10.4f}{c.cliffs_delta:<+11.3f}"
+            f"{ci:<24}{c.cliffs_magnitude}"
+        )
+    return "\n".join(lines)

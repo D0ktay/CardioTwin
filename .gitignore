@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+outputs/*.png
+.pytest_cache/
+.vscode/settings.json
+patient_records/
+.claude/settings.local.json
+.DS_Store
+
+# Generated datasets and model checkpoints are not versioned by default.
+# The dataset manifests and the checkpoints the app loads are tracked
+# explicitly (added with `git add -f`); large dataset.npz files are
+# downloaded separately, see README.md.
+data/
+models/
+*.log
+logs/*.csv
+*.npy
+streamlit_run.log

@@ -1,0 +1,296 @@
+# Drug profiles — each drug carries its own PK/PD parameters.
+# ka: absorption/distribution rate constant (1/hour)
+# ke_mean: mean elimination rate constant (1/hour)
+# vd_per_kg: volume of distribution (L/kg) — multiplied by the patient's weight
+# dose_mg_per_kg: weight-based dose -- if given, used instead of dose_mg
+#   (dose_mg is still kept for backward compatibility / the reference patient)
+# emax_hr / emax_sbp: the maximum change the drug can produce (positive =
+#   lowers, negative = raises -- the "baseline - emax*effect" formula in pd.py)
+# ec50: concentration required for half-maximal effect (mg/L)
+# drug_class: "beta_blocker" / "vasodilator" / "positive_inotrope" --
+#   determines which physiological mechanism the CircAdapt integration
+#   ties the drug to (see integrate_drug_with_circadapt.py)
+# k10/k12/k21/vd_central_per_kg: optional two-compartment IV bolus
+#   parameters (see pk.py > plasma_concentration_two_compartment)
+# keo_hr/keo_sbp: optional effect-site (effect-compartment) delay rate
+#   constants (1/hour) -- model the heart rate and blood pressure effects
+#   "catching up" with the plasma concentration at DIFFERENT rates (see
+#   pd.py > effect_compartment_concentration)
+# renal_clearance_fraction/hepatic_clearance_fraction: the part of total
+#   elimination that goes through the kidneys/liver (0-1, default 0.0 = not
+#   affected). Together with Patient.renal_function/hepatic_function it
+#   adjusts ke (see pk.py > organ_function_adjusted_ke)
+#
+# NOTE ON NAMES: the top-level keys (beta_bloker, vazodilator, ...) are drug
+# IDs used by the CLI/tests and are kept as they are. The display_name of
+# beta_bloker ("Esmolol (literatür kalibrasyonlu)" = "Esmolol
+# (literature-calibrated)") and of digoxin ("Digoksin (literatür
+# kalibrasyonlu -- böbrek fonksiyonuna duyarlı)" = "Digoxin
+# (literature-calibrated -- sensitive to renal function)") are still in
+# Turkish because they are compared verbatim against
+# tests/golden/n1_n2_golden_scalars.json; they must be translated together
+# with that golden file and with the matching keys in
+# src/worldmodel/provenance.py.
+
+beta_bloker:
+  # Esmolol -- the PK parameters (dose_mg_per_kg, ka, ke_mean, vd_per_kg)
+  # are calibrated from the real literature; for the sources see the
+  # "Data Sources" section of README.md. emax_hr/emax_sbp/ec50 are still
+  # illustrative values (requiring calibration).
+  display_name: "Esmolol (literature-calibrated)"
+  drug_class: "beta_blocker"
+  dose_mg: 38.0           # for the ~76kg reference patient (0.5 mg/kg * 76kg)
+  dose_mg_per_kg: 0.5      # 0.5 mg/kg bolus (FDA prescribing information)
+  ka: 21.0                  # distribution t1/2 ~2 min -> ln(2)/t1/2 (Wiest 1991)
+  ke_mean: 4.6               # elimination t1/2 ~9 min -> ln(2)/t1/2 (FDA label, Wiest 1991)
+  vd_per_kg: 2.0               # published paediatric/adult PK studies
+  # --- Two-compartment IV bolus model ---
+  # The alpha (distribution, 20.79/hour) and beta (elimination, 4.62/hour)
+  # macro rate constants come from THE SAME literature half-lives as
+  # ka/ke_mean above (Wiest 1991, FDA label) -- these are real data.
+  # Splitting them into three micro constants (k10/k12/k21) required an
+  # ADDITIONAL assumption: the clearance CL = ke_mean*vd_per_kg = 9.2
+  # L/hour/kg (again derived from real data), but no separate published
+  # esmolol-specific value could be found for the central compartment
+  # volume (Vc) -- Vc = 0.5 L/kg (~a quarter of Vss) was ASSUMED.
+  # k10/k12/k21 were computed under this assumption with the standard
+  # two-compartment equations so as to match alpha+beta and alpha*beta exactly.
+  k10: 18.40          # elimination from the central compartment (based on the ASSUMED Vc)
+  k12: 1.79             # central -> peripheral transfer (based on the ASSUMED Vc)
+  k21: 5.22               # peripheral -> central return (based on the ASSUMED Vc)
+  vd_central_per_kg: 0.5    # ASSUMPTION (see above)
+  emax_hr: 25
+  emax_sbp: 20
+  # ec50: Phase 3 calibration (📚 partly literature -- DERIVED, NOT measured
+  # directly). Reilly et al. (esmolol PD study, Eur J Clin Pharmacol) give
+  # the EC50 of heart rate reduction during exercise in terms of INFUSION
+  # RATE: 113 mcg/kg/min. Because our model needs the EC50 in terms of
+  # PLASMA CONCENTRATION (mg/L), it was converted with the steady-state
+  # relationship (Css = infusion_rate / clearance):
+  #   113 mcg/kg/min * 60 = 6.78 mg/kg/hour
+  #   clearance (CL = ke_mean * vd_per_kg) = 4.6 * 2.0 = 9.2 L/hour/kg
+  #     (CL itself, like ka/ke_mean/vd_per_kg above, comes from the real
+  #     literature -- Wiest 1991 -- see README.md)
+  #   EC50 = 6.78 / 9.2 ≈ 0.737 mg/L
+  # The previous illustrative value (0.03 mg/L) was ~24 times lower. HONEST
+  # LIMITATION: this is a DERIVATION (converting an infusion-rate EC50 to a
+  # concentration), not a plasma EC50 value MEASURED directly in that study
+  # -- moreover that study measures the SUPPRESSION of the heart rate
+  # increase during EXERCISE; our scenario (lowering the baseline heart rate
+  # at rest) is not exactly the same. emax_hr/emax_sbp (the magnitude) are
+  # still ⚠️ illustrative.
+  ec50: 0.737
+  # Effect-site (Keo) delays -- ILLUSTRATIVE values, not from the
+  # literature. Logic: chronotropy (heart rate) is the direct, fast effect
+  # of the beta-1 receptor; the change in blood pressure is an
+  # indirect/downstream haemodynamic consequence and appears with a
+  # somewhat longer delay -- hence keo_hr > keo_sbp.
+  keo_hr: 12.0   # the heart rate effect "catches up" with plasma with a ~3.5 min half-delay
+  keo_sbp: 6.0    # the blood pressure effect with a ~7 min half-delay (slower)
+  # Esmolol is metabolized by ERYTHROCYTE ESTERASES (enzymes in red blood
+  # cells) -- it is INDEPENDENT of renal (kidney) / hepatic (liver) function
+  # (this is why esmolol stays predictably short-acting in clinical practice
+  # even in patients with renal/hepatic failure). That is why both are
+  # deliberately 0.0 -- however much you change
+  # Patient.renal_function/hepatic_function, the ke of esmolol MUST NOT BE
+  # AFFECTED (see
+  # tests/test_pk.py::test_esmolol_ke_unaffected_by_organ_function).
+  renal_clearance_fraction: 0.0
+  hepatic_clearance_fraction: 0.0
+
+vazodilator:
+  # Illustrative/made-up values -- no literature calibration has been done
+  # yet. For a vasodilator calibrated with real data see the "nicardipine"
+  # entry below.
+  display_name: "Example Vasodilator"
+  drug_class: "vasodilator"
+  dose_mg: 10.0
+  ka: 0.8
+  ke_mean: 0.5
+  vd_per_kg: 1.1
+  emax_hr: 8       # mild reflex tachycardia (heart rate may rise slightly -> we will use a negative value in the code)
+  emax_sbp: 30
+  ec50: 0.05
+  # ILLUSTRATIVE Keo values -- vasodilation (SBP) is direct/fast; reflex
+  # tachycardia (HR) is baroreceptor-mediated and therefore delayed.
+  keo_hr: 3.0
+  keo_sbp: 8.0
+
+nicardipine:
+  # The PK parameters are calibrated from the real literature:
+  # - alpha (distribution) t1/2 = 2.7 min, beta (intermediate phase) t1/2 = 44.8 min
+  #   (Intravenous Nicardipine, Clinical Pharmacokinetics 2006;
+  #   https://link.springer.com/article/10.2165/00003495-200666130-00010)
+  # - Vd (non-compartmental) = 8.3 L/kg, Cl = 0.4 L/hr/kg (same source)
+  # - Direct IV bolus dose: 30 mcg/kg (Drugs.com / DailyMed label)
+  # This one-compartment bolus model simplifies the true tri-exponential
+  # profile (alpha/beta/gamma): the gamma (terminal, 14.4 hours) phase --
+  # deep tissue redistribution -- is neglected, because the acute
+  # haemodynamic effect takes place in the alpha/beta phases anyway.
+  # emax_hr/emax_sbp/ec50 are illustrative values (requiring calibration).
+  display_name: "Nicardipine (literature-calibrated)"
+  drug_class: "vasodilator"
+  dose_mg: 2.28            # for the ~76kg reference patient (0.03 mg/kg * 76kg)
+  dose_mg_per_kg: 0.03      # 30 mcg/kg IV bolus (Drugs.com / DailyMed)
+  ka: 15.4                   # alpha t1/2 2.7 min -> ln(2)/t1/2
+  ke_mean: 0.928               # beta t1/2 44.8 min -> ln(2)/t1/2
+  vd_per_kg: 8.3                 # non-compartmental Vd (Springer 2006)
+  emax_hr: -6        # mild reflex tachycardia (due to vasodilation; negative = raises heart rate)
+  emax_sbp: 25
+  ec50: 0.0015
+  # ILLUSTRATIVE Keo values -- the SBP effect (direct relaxation of vascular
+  # smooth muscle) is fast; the HR effect (reflex tachycardia,
+  # baroreceptor-mediated) appears with a longer delay.
+  keo_hr: 4.0
+  keo_sbp: 10.0
+
+dobutamine:
+  # The PK parameters are calibrated from the real literature (t1/2 ~2.5
+  # min, Vd ~0.2 L/kg; Kates & Leier 1978, Clin Pharmacol Ther;
+  # https://pubmed.ncbi.nlm.nih.gov/699477/). IMPORTANT LIMITATION: in
+  # clinical practice dobutamine is given ONLY as a continuous IV infusion;
+  # there is no bolus dose -- the "ka" used here (distribution/equilibration
+  # rate, taken to be ~1 min) is NOT a real literature value but an
+  # approximation made to fit a continuous infusion into the one-compartment
+  # bolus model (it has no direct source, unlike esmolol/nicardipine).
+  # dose_mg_per_kg is a "bolus-equivalent" value back-calculated to
+  # correspond to the ~100 ng/mL steady-state plasma concentration
+  # (paediatric ICU study; ~105 ng/mL) produced by the classic 5 mcg/kg/min
+  # infusion; it is not a real clinical bolus dose. emax_hr/emax_sbp/ec50
+  # are illustrative values.
+  display_name: "Dobutamine (literature-calibrated, bolus-equivalent approximation)"
+  drug_class: "positive_inotrope"
+  dose_mg: 2.81             # for the ~76kg reference patient (0.037 mg/kg * 76kg)
+  dose_mg_per_kg: 0.037      # bolus-equivalent calibrated to a ~100 ng/mL peak concentration
+  ka: 41.6                    # assumption of a ~1 min equilibration time (APPROXIMATION, not a literature value)
+  ke_mean: 16.6                 # t1/2 2.5 min -> ln(2)/t1/2 (Kates & Leier 1978)
+  vd_per_kg: 0.2                  # Kates & Leier 1978 (~0.202 L/kg in heart failure patients)
+  emax_hr: -18       # positive chronotropic effect (negative = raises heart rate -- risk of tachycardia)
+  emax_sbp: -8         # mild rise in blood pressure due to increased contractility/cardiac output (variable, simplified)
+  ec50: 0.05
+  # ILLUSTRATIVE Keo values -- chronotropy/inotropy (HR) is the direct
+  # effect of the beta-1 receptor, fast; the SBP change is an
+  # indirect/downstream consequence of the increased cardiac output, with a
+  # longer delay.
+  keo_hr: 15.0
+  keo_sbp: 5.0
+  # CONTINUOUS INFUSION PK model (see pk.py > plasma_concentration_infusion) --
+  # because it is set, the dose_mg/dose_mg_per_kg/ka above (the
+  # bolus-equivalent APPROXIMATION) are NO LONGER USED, but were NOT DELETED,
+  # for backward compatibility. 5.0 mcg/kg/min is the "classic 5 mcg/kg/min
+  # infusion" rate from which dose_mg_per_kg=0.037 ABOVE was already derived
+  # (~100 ng/mL steady-state target, paediatric ICU study) -- NOT a NEW
+  # number; it is the same value that already exists in the code base and
+  # was previously used for the back-calculation, now used DIRECTLY.
+  infusion_rate_mcg_per_kg_min: 5.0
+  infusion_duration_hr: null   # infinite/continuous infusion (in clinical practice not stopped during the monitoring period)
+
+sodium_nitroprusside:
+  # The PK parameters were COPIED EXACTLY from configs/drugs_verified.yaml >
+  # sodium_nitroprusside (no number was re-derived/changed) -- the FDA label
+  # (clinical_pharmacology) states: "circulatory half-life is about
+  # 2 minutes" and that the volume of distribution is "approximately
+  # coextensive with the extracellular space" (vd_per_kg=0.2 L/kg, the
+  # typical extracellular fluid volume -- derived directly from the label text).
+  # IMPORTANT LIMITATION: in clinical practice nitroprusside is given ONLY
+  # as a continuous IV infusion (0.3-10 mcg/kg/min); there is no bolus dose
+  # -- dose_mg_per_kg is a "bolus-equivalent" APPROXIMATION as for
+  # dobutamine; it does not represent a real clinical dose. The label also
+  # states "slight increases in heart rate" (mild reflex tachycardia) and
+  # BOTH arterial AND venous dilatation (unlike nicardipine it lowers both
+  # preload and afterload).
+  display_name: "Sodium Nitroprusside (literature-calibrated, bolus-equivalent approximation)"
+  drug_class: "vasodilator"
+  dose_mg: 0.76                # for the ~76kg reference patient (0.01 mg/kg * 76kg)
+  dose_mg_per_kg: 0.01       # bolus-equivalent APPROXIMATION (not a real clinical dose)
+  ka: 30.0                     # ~1.4 min equilibration time (consistent with the "immediate" onset on the label, APPROXIMATION)
+  ke_mean: 20.79                  # t1/2 ~2 min -> ln(2)/t1/2 (FDA label, REAL)
+  vd_per_kg: 0.2                     # extracellular fluid volume (FDA label, derived from the REAL statement)
+  emax_hr: -3         # mild reflex tachycardia (FDA label: "slight increases in heart rate")
+  emax_sbp: 40           # very potent, rapidly titratable antihypertensive (FDA label) -- ⚠️ STILL ILLUSTRATIVE, the EC50 derivation below does not include Emax
+  # ec50: Gregoire et al. (PMC4516882, "A hemodynamic model to guide blood
+  # pressure control during deliberate hypotension with sodium nitroprusside
+  # in children") -- an inhibitory sigmoidal Emax K-PD model for MAP (mean
+  # arterial pressure). The ER50 (the steady-state infusion rate that
+  # produces half of Emax) splits the population into TWO subgroups: the
+  # high-EC50 group 0.34 mcg/kg/min, the low-EC50 group 0.103 mcg/kg/min --
+  # NOT a single value.
+  # ASSUMPTION: the ARITHMETIC MEAN of the two subgroups
+  # ((0.34+0.103)/2=0.2215 mcg/kg/min) was used as a single representative
+  # ER50 -- choosing a single point when the population is split into two
+  # subgroups causes a LOSS OF INFORMATION; this is an honestly acknowledged
+  # simplification.
+  # THE SAME Css=R/Cl conversion as in esmolol Phase 3 (§1a) was applied:
+  #   R = 0.2215 mcg/kg/min × 60/1000 = 0.01329 mg/kg/hour
+  #   Cl = ke_mean × vd_per_kg = 20.79 × 0.2 = 4.158 L/hour/kg
+  #   EC50 = R / Cl ≈ 0.0032 mg/L   (previous illustrative value: 0.011 mg/L)
+  # HONEST LIMITATIONS (in a WEAKER confidence category than for esmolol --
+  # see provenance.py): (1) the source population is PAEDIATRIC, this
+  # project simulates ADULT patients -- a direct adult-paediatric
+  # extrapolation, an ADDITIONAL layer of assumption that esmolol does not
+  # have; (2) by averaging the two subgroups a truly bimodal distribution
+  # was reduced to a single point; (3) the source measured MAP (mean
+  # arterial pressure), our emax_sbp represents systolic pressure -- not
+  # exactly the same measure. emax_sbp/emax_hr (the MAGNITUDE of the effect)
+  # did not come from this study; they are still ⚠️ illustrative.
+  ec50: 0.0032
+  # CONTINUOUS INFUSION PK model -- because it is set, dose_mg/dose_mg_per_kg/ka
+  # (the bolus-equivalent APPROXIMATION) are NO LONGER USED; they were NOT
+  # DELETED, for backward compatibility. infusion_rate_mcg_per_kg_min = 5.15
+  # (the MEDIAN of the FDA-approved dose range -- 0.3-10 mcg/kg/min). Unlike
+  # the 5.0 mcg/kg/min for dobutamine, this was NOT DERIVED from a real
+  # dose-response study (such as Kessler 1987 or the esmolol Phase 3
+  # calibration) -- it is a single-point illustrative value taken from the
+  # regulatory dose range. In THE SAME confidence category as the
+  # nicardipine/dobutamine EC50 values: ⚠️ illustrative
+  # (see the CALIBRATION_REPORT.md Gap #4 note).
+  infusion_rate_mcg_per_kg_min: 5.15
+  infusion_duration_hr: null   # infinite/continuous infusion (in clinical practice not stopped during the monitoring period)
+
+digoxin:
+  # The PK parameters are calibrated with digoxin data, one of the
+  # best-known/standard sets of constants in pharmacology (standard values
+  # consistent with any clinical pharmacology textbook -- Goodman & Gilman,
+  # Katzung):
+  # - Elimination half-life ~36 hours (with normal renal function)
+  # - Volume of distribution ~7.3 L/kg (extensive tissue binding in skeletal muscle)
+  # - IV loading dose ~10-15 mcg/kg (the classic "digitalization" dose)
+  # - ~65% of elimination is excreted UNCHANGED by the kidneys (which is why
+  #   this narrow-therapeutic-index drug accumulates to TOXIC levels in
+  #   renal failure -- see renal_clearance_fraction)
+  # `ka` (absorption/equilibration rate, assumed to be ~30 min) is an
+  # APPROXIMATION as for the other drugs, not a direct literature value.
+  # emax_hr/emax_sbp/ec50 are illustrative values. NOTE: pharmacologically
+  # digoxin is both a positive inotrope AND a negative chronotrope (it
+  # slows the AV node -- an HR direction exactly opposite to dobutamine, but
+  # because in the CircAdapt integration the contractility mechanism is the
+  # same as for dobutamine, drug_class is still "positive_inotrope").
+  display_name: "Digoxin (literature-calibrated -- sensitive to renal function)"
+  drug_class: "positive_inotrope"
+  dose_mg: 0.91              # for the ~76kg reference patient (0.012 mg/kg * 76kg)
+  dose_mg_per_kg: 0.012       # middle of the ~10-15 mcg/kg IV loading dose range
+  ka: 1.4                       # assumption of a ~30 min equilibration time (APPROXIMATION)
+  ke_mean: 0.01925                # t1/2 36 hours -> ln(2)/t1/2
+  vd_per_kg: 7.3                    # standard textbook value
+  # Phase 3 calibration attempt (⚠️ INCONCLUSIVE -- deliberately noted
+  # below as a starting point for someone with full-text access in the
+  # future): an EC50/Emax specific to the AV-node/heart-rate-slowing effect
+  # was searched for but could not be found in freely accessible sources.
+  # The ONLY numerical PD study found (PubMed 15032303, "Inotropic effect of
+  # digoxin in humans") measures the INOTROPIC (force of contraction) effect
+  # -- NOT the AV-node/chronotropic effect that our emax_hr represents; a
+  # different endpoint/mechanism. The full text of that study (Springer,
+  # login required) could not be accessed in this session, only the
+  # abstract could be read; apart from an "equilibration half-life of 13
+  # hours" the abstract gives no numerical EC50/Emax.
+  # CONCLUSION: emax_hr/emax_sbp/ec50 were left ⚠️ ILLUSTRATIVE -- a number
+  # borrowed from the wrong mechanism (inotropy) would be more misleading
+  # than having no number at all.
+  emax_hr: 15         # negative chronotrope (slowing of the AV node -- positive value, LOWERS heart rate)
+  emax_sbp: 5           # the direct BP effect of digoxin is minimal/variable; a small illustrative value
+  ec50: 0.0008
+  keo_hr: 0.5    # ILLUSTRATIVE -- the effect of digoxin develops slowly over hours (not minutes)
+  keo_sbp: 0.3
+  # Digoxin is eliminated predominantly by the KIDNEYS.
+  renal_clearance_fraction: 0.65   # ~65% excreted unchanged by the kidneys (standard textbook value)
+  hepatic_clearance_fraction: 0.0    # negligible hepatic/biliary contribution (simplified)

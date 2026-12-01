@@ -1,0 +1,46 @@
+numpy>=1.24
+matplotlib>=3.7
+pyyaml>=6.0
+pytest>=7.4
+hypothesis>=6.100  # property-based tests for the N-drug combination engine (tests/test_n_drug_statistical.py)
+streamlit>=1.32
+fpdf2>=2.8
+pandas>=2.0
+requests>=2.30
+
+# Dependencies of the patient_profile/ module (patient profile LLM extraction) --
+# pydantic: schema/validation; google-genai: Gemini API call;
+# pdfplumber: PDF text layer extraction; pytesseract/pdf2image: the BACKUP
+# (local) OCR path for scanned PDFs -- NOT THE DEFAULT (see the
+# patient_profile/file_ingestion.py module docstring; Gemini's native
+# PDF/image support is preferred). Even if pytesseract/pdf2image are
+# installed, the Tesseract OCR binary (and Poppler for pdf2image) MUST also
+# be installed at system level -- these are NOT pip packages, they are
+# operating system packages (e.g. Tesseract installation on Windows:
+# https://github.com/UB-Mannheim/tesseract/wiki , Poppler:
+# https://github.com/oschwartz10612/poppler-windows/releases -- both must be
+# added to PATH). Required only if the OCR fallback
+# (use_native_multimodal_for_scanned=False) is going to be used.
+pydantic>=2.0
+google-genai>=1.0
+pdfplumber>=0.11
+pytesseract>=0.3
+pdf2image>=1.17
+
+https://framework.circadapt.org/files/circadapt-2602-py3-none-linux_x86_64.whl ; sys_platform == "linux"
+https://framework.circadapt.org/files/circadapt-2602-py3-none-win_amd64.whl ; sys_platform == "win32"
+
+# Dependency of src/worldmodel/learned_dynamics/ (JEPA -- the learned
+# dynamics model, see that package's __init__.py) -- the rest of the project
+# (numpy/pandas/scipy) uses no autodiff/neural networks at all; this is
+# specific to this sub-package ONLY.
+# IMPORTANT: PyPI's default Linux torch wheel ships with the CUDA libraries
+# (nvidia-cublas-cu12, nvidia-cudnn-cu12, etc.) -- the installation size
+# grows to ~2-5GB, which exceeds Streamlit Community Cloud's resource limit
+# and causes the deployment to crash with the generic "ImportError ...
+# redacted" error (the GPU is not used anyway; the code falls back to CPU
+# automatically everywhere via `torch.cuda.is_available()`). That is why
+# PyTorch's official CPU-only wheel repository is added with the
+# --extra-index-url below -- the CUDA packages are never downloaded.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2

@@ -1,0 +1,1 @@
+{"embedding_dim": 64, "hidden_dim": 128, "state_dim": 215, "fixed_alpha": 0.221, "decoder_loss_weight": 0.5, "embedding_l2_weight": 0.001, "diverged_early": false, "state_alpha": false, "recurrent": false, "delta_decoder": true, "delta_embedding": true, "rollout_k": 1, "rollout_weight": 1.0, "jepa_version": "3.0-goal-joint"}

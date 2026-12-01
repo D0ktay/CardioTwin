@@ -1,0 +1,1 @@
+{"embedding_dim": 64, "hidden_dim": 128, "state_dim": 215, "fixed_alpha": 0.7, "decoder_loss_weight": 0.5, "jepa_version": "3.0-goal-joint"}

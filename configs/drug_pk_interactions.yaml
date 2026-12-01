@@ -1,0 +1,33 @@
+# PK-level (clearance/AUC) drug-drug interactions -- kept DELIBERATELY SEPARATE
+# from configs/drug_interactions.yaml (PD level, effect multiplier), see
+# src/worldmodel/pk.py > pk_interaction_adjusted_ke() and
+# src/worldmodel/simulation.py > build_pk_interaction_matrix().
+#
+# DIRECTIONALITY MATTERS: these interactions are NOT SYMMETRIC -- the
+# perpetrator_drug affects the clearance (and hence the AUC) of the
+# victim_drug; the REVERSE is not modelled (esmolol affects digoxin, digoxin
+# does not affect esmolol).
+#
+# Each entry:
+#   perpetrator_drug / victim_drug: the drug keys in configs/drugs.yaml
+#   mechanism: the physiological/pharmacological mechanism of the interaction (human-readable)
+#   auc_ratio: the factor by which the AUC (area under the curve -- total drug
+#     exposure) of the victim drug is multiplied IN THE PRESENCE of the
+#     perpetrator. ke_final = ke_organ_adjusted / auc_ratio (AUC ∝ 1/ke, with
+#     Vd constant).
+#   source: the data source (see CALIBRATION_REPORT.md)
+#
+# RED LINE: only an auc_ratio that comes DIRECTLY from a published study is
+# added here -- there is NO illustrative/estimated coefficient. If verified
+# data is found for another pair, adding A SINGLE LINE here is enough (no code
+# change is needed), see CALIBRATION_REPORT.md > the note after Phase 4.
+
+- perpetrator_drug: beta_bloker   # esmolol
+  victim_drug: digoxin
+  mechanism: >
+    Esmolol inhibits the excretion of digoxin via renal/intestinal
+    P-glycoprotein (an efflux transporter protein in the cell membrane) --
+    this causes digoxin to be cleared from the body more slowly (reduced
+    clearance) and hence leads to higher total exposure (increased AUC).
+  auc_ratio: 1.11
+  source: "Kessler et al. 1987 (esmolol-digoxin interaction study, PubMed 2888792) -- in 11 healthy male volunteers the digoxin AUC increased by ~10.8% (2.60 -> 2.88 ng*h/mL, p<0.05)"

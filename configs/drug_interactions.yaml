@@ -1,0 +1,26 @@
+# Known drug-pair interactions -- used to fill the optional
+# interaction_matrix of run_polypharmacy_simulation() (see
+# src/worldmodel/simulation.py > build_interaction_matrix).
+#
+# Because YAML does not support tuple/pair keys, a list-of-records format is used.
+# Each entry:
+#   drug_a / drug_b: the drug keys in drugs.yaml (order does not matter --
+#     build_interaction_matrix() matches in both directions)
+#   factor: the EXTRA synergy factor (ON TOP OF the additive model) that
+#     enters the interaction_matrix formula of run_polypharmacy_simulation() --
+#     total_delta += factor * emax_a * effect_a * effect_b
+#   mechanism: why these two carry extra risk together (human-readable)
+#   source: classification of the data source (see CALIBRATION_REPORT.md) --
+#     📚 literature / ⚠️ illustrative / 👤 patient data
+
+- drug_a: beta_bloker
+  drug_b: digoxin
+  factor: 0.5
+  mechanism: >
+    Esmolol (a beta-blocker) and digoxin reach THE SAME result (slowing of
+    AV conduction, and hence a fall in heart rate) through TWO DIFFERENT
+    mechanisms (one by beta-1 receptor blockade, the other by increased
+    vagal tone acting on the AV node) -- so when given together they carry
+    a higher risk of bradycardia (abnormally slow heart rate) than the
+    purely additive model predicts (see compare_polypharmacy.py).
+  source: "⚠️ illustrative -- the direction/existence is based on real pharmacology; the exact coefficient was not calibrated from a dose-response study"

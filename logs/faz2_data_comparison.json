@@ -1,0 +1,34 @@
+{
+  "eski": {
+    "n_traj": 1560,
+    "n_row": 26520,
+    "co_between_std": 0.00415653621729155,
+    "co_between_mean": 5.093385077745486,
+    "co_min": 5.082641124725342,
+    "co_max": 5.100381851196289,
+    "co_weight_corr": -0.027661840312703967,
+    "n_distinct_dose": 2,
+    "split": {
+      "test": 442,
+      "train": 25636,
+      "val": 442
+    },
+    "within_pct": 0.22264462130547927
+  },
+  "yeni": {
+    "n_traj": 1560,
+    "n_row": 26520,
+    "co_between_std": 0.7428931130016543,
+    "co_between_mean": 5.643677583107581,
+    "co_min": 3.934782028198242,
+    "co_max": 7.083780288696289,
+    "co_weight_corr": 0.956947238215536,
+    "n_distinct_dose": 1541,
+    "split": {
+      "test": 2652,
+      "train": 21216,
+      "val": 2652
+    },
+    "within_pct": 1.2290432202833044
+  }
+}

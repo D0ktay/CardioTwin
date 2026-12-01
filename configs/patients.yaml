@@ -1,0 +1,84 @@
+# Patient profiles — each one defines a real "virtual patient".
+# You can add as many patients as you like; the code reads them all automatically.
+# (The top-level keys such as hasta_a ["hasta" = patient] are IDs used by the
+# CLI/tests and are kept as they are.)
+
+hasta_a:
+  name: "Patient A"
+  weight_kg: 76
+  height_cm: 175
+  age: 45
+  blood_type: "A Rh+"
+  baseline_hr: 78
+  baseline_sbp: 125
+  baseline_dbp: 80
+  baseline_spo2: 97
+
+hasta_b:
+  name: "Patient B (elderly, low body weight)"
+  weight_kg: 58
+  height_cm: 160
+  age: 72
+  blood_type: "O Rh-"
+  baseline_hr: 85
+  baseline_sbp: 140
+  baseline_dbp: 88
+  baseline_spo2: 95
+
+# To demonstrate the effect of electrolyte/lab data on the heart
+# -- unless stated otherwise all fields are the same as hasta_a; only
+# potassium/calcium changed. Compare with compare_electrolyte_effects.py.
+hasta_c_hiperkalemi:
+  name: "Patient C (hyperkalaemic -- renal failure)"
+  weight_kg: 76
+  height_cm: 175
+  age: 45
+  blood_type: "A Rh+"
+  baseline_hr: 78
+  baseline_sbp: 125
+  baseline_dbp: 80
+  baseline_spo2: 97
+  renal_function: 0.3       # the typical cause of hyperkalaemia (high blood potassium) -- renal (kidney) failure
+  potassium_mEqL: 6.5         # normal 3.5-5.0 -- marked hyperkalaemia (ECG changes are expected)
+  calcium_mgdL: 9.5
+
+hasta_d_hipokalsemi:
+  name: "Patient D (hypocalcaemic)"
+  weight_kg: 76
+  height_cm: 175
+  age: 45
+  blood_type: "A Rh+"
+  baseline_hr: 78
+  baseline_sbp: 125
+  baseline_dbp: 80
+  baseline_spo2: 97
+  potassium_mEqL: 4.25
+  calcium_mgdL: 6.8            # normal 8.5-10.5 -- marked hypocalcaemia (low blood calcium; reduced contractility is expected)
+
+# Chronic comorbidity profiles -- unless stated otherwise all fields are the
+# same as hasta_a; only comorbidity was added. Use
+# compare_comorbidity_effects.py to compare HOW DIFFERENT the result of the
+# same drug dose is in these patients versus the healthy patient.
+hasta_e_kalp_yetmezligi:
+  name: "Patient E (systolic heart failure, reduced EF)"
+  weight_kg: 76
+  height_cm: 175
+  age: 68
+  blood_type: "A Rh+"
+  baseline_hr: 88          # compensatory tachycardia (fast heart rate) -- trying to make up for the low stroke volume
+  baseline_sbp: 108          # low baseline blood pressure due to low cardiac output
+  baseline_dbp: 70
+  baseline_spo2: 94
+  comorbidity: "heart_failure"
+
+hasta_f_hipertansif:
+  name: "Patient F (chronic hypertensive heart)"
+  weight_kg: 82
+  height_cm: 172
+  age: 60
+  blood_type: "O Rh+"
+  baseline_hr: 76
+  baseline_sbp: 162          # chronically elevated baseline blood pressure
+  baseline_dbp: 98
+  baseline_spo2: 97
+  comorbidity: "hypertension"

@@ -1,0 +1,61 @@
+{
+  "data": "data/transient_dataset_v2_newphys",
+  "model_dirs": [
+    "models/dynamics_jepa3_v2newphys_seed0",
+    "models/dynamics_jepa3_v2newphys_seed1",
+    "models/dynamics_jepa3_v2newphys_seed2"
+  ],
+  "max_steps": 30,
+  "sonuc": {
+    "ef": {
+      "mutlak": 0.2403712489156641,
+      "delta": 0.05074417718455323,
+      "persistence": 0.126110566732211,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.7189896997589305,
+      "ayni_yon": 3,
+      "benimsenir": true,
+      "gerekce": "3/3 tohumda tutarlı, p<0.05, |δ|>=0.33, ortalama fark -0.1896"
+    },
+    "co": {
+      "mutlak": 0.0409323838340421,
+      "delta": 0.013654384379967665,
+      "persistence": 0.030129835200615417,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.5872370151216305,
+      "ayni_yon": 3,
+      "benimsenir": true,
+      "gerekce": "3/3 tohumda tutarlı, p<0.05, |δ|>=0.33, ortalama fark -0.0273"
+    },
+    "hr": {
+      "mutlak": 0.562773897097661,
+      "delta": 0.1530299553504357,
+      "persistence": 0.5880938264039847,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.5978522901599824,
+      "ayni_yon": 3,
+      "benimsenir": true,
+      "gerekce": "3/3 tohumda tutarlı, p<0.05, |δ|>=0.33, ortalama fark -0.4097"
+    },
+    "edv": {
+      "mutlak": 0.38091265747689795,
+      "delta": 0.1629407334531474,
+      "persistence": 0.13319060741326746,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.5756766381766382,
+      "ayni_yon": 3,
+      "benimsenir": true,
+      "gerekce": "3/3 tohumda tutarlı, p<0.05, |δ|>=0.33, ortalama fark -0.2180"
+    },
+    "esv": {
+      "mutlak": 0.3336748898538769,
+      "delta": 0.09618739032337809,
+      "persistence": 0.14018293374624008,
+      "en_kotu_p": 9.999000099990002e-05,
+      "ort_cliffs_delta": -0.6542844619767697,
+      "ayni_yon": 3,
+      "benimsenir": true,
+      "gerekce": "3/3 tohumda tutarlı, p<0.05, |δ|>=0.33, ortalama fark -0.2375"
+    }
+  }
+}

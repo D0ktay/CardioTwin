@@ -1,0 +1,16 @@
+{
+  "n_members": 5,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "percentile": 95.0,
+  "threshold_step": 0.06127193136499565,
+  "threshold_trajectory": 0.061525211308564656,
+  "in_distribution_step_mean": 0.040326168147964817,
+  "in_distribution_traj_mean": 0.04032616814796481,
+  "data_dir": "transient_dataset_large"
+}
